@@ -1,0 +1,105 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import status_badge, issue_badge, date_block, request_badge %}
+{% block title %}Advisor Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Good day, Ms. {{ current_user.last_name }}</h1><p>Here's your advising overview for {{ today|date }}.</p></div>
+  {% if not prototype %}<a href="{{ url_for('advisor.appointments') }}" class="btn btn-secondary">{{ icon('calendar', 18) }} All appointments</a>{% endif %}
+</div>
+
+{# Primary action: search (UC2 entry point) #}
+<form class="card card-pad mb-6" action="{{ url_for('advisor.search') }}" method="get" role="search" style="background:linear-gradient(135deg,#fff 0%,var(--primary-50) 100%)">
+  <div class="row-between row-wrap">
+    <div><h3 class="with-icon">{{ icon('search', 20) }} Find a student</h3><p class="small muted mt-1">Enter a 9-digit Student ID to open their profile, degree plan and history.</p></div>
+  </div>
+  <div class="row mt-4" style="gap:10px">
+    <div class="input-icon" style="flex:1">{{ icon('id', 18) }}<input type="search" name="student_id" placeholder="e.g. 441200301" inputmode="numeric" maxlength="9" aria-label="Student ID" style="height:50px;font-size:16px"></div>
+    <button class="btn btn-primary btn-lg">{{ icon('search', 18) }} Search</button>
+  </div>
+</form>
+
+<div class="grid grid-4 mb-6">
+  <div class="card stat"><div class="stat-icon blue">{{ icon('calendar', 22) }}</div><div><div class="stat-value">{{ stats.today }}</div><div class="stat-label">Appointments today</div></div></div>
+  <div class="card stat"><div class="stat-icon teal">{{ icon('calendar-check', 22) }}</div><div><div class="stat-value">{{ stats.week }}</div><div class="stat-label">Next 7 days</div></div></div>
+  <div class="card stat"><div class="stat-icon amber">{{ icon('flag', 22) }}</div><div><div class="stat-value">{{ stats.issues }}</div><div class="stat-label">Open academic issues</div></div></div>
+  <div class="card stat"><div class="stat-icon violet">{{ icon('file', 22) }}</div><div><div class="stat-value">{{ stats.requests }}</div><div class="stat-label">Requests awaiting decision</div></div></div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('clock', 20) }} Today's schedule</h3><span class="badge badge-info no-dot">{{ todays|length }} appointment{{ 's' if todays|length != 1 }}</span></div>
+    <div class="list">
+      {% for ap in todays %}
+      <div class="list-item">
+        <div class="time-block">{{ ap.time|time }}<div class="muted">30 min</div></div>
+        <span class="avatar">{{ initials(ap.first_name, ap.last_name) }}</span>
+        <div class="grow">
+          <div class="row" style="gap:8px">{% if prototype %}<span class="strong">{{ ap.first_name }} {{ ap.last_name }}</span>{% else %}<a href="{{ url_for('advisor.profile', sid=ap.student_id) }}" class="strong" style="color:var(--text)">{{ ap.first_name }} {{ ap.last_name }}</a>{% endif %}{{ status_badge(ap) }}</div>
+          <div class="small muted truncate">{{ ap.reason }} · <span class="mono">{{ ap.student_id }}</span></div>
+        </div>
+        <div class="actions row">
+          {% if prototype %}
+          {% elif ap.status == 'scheduled' %}
+            <a href="{{ url_for('advisor.visit_report', ap_id=ap.appointment_id) }}" class="btn btn-primary btn-sm">{{ icon('file-plus', 15) }} Visit report</a>
+            <form method="post" action="{{ url_for('advisor.mark_absent', ap_id=ap.appointment_id) }}" data-confirm="Mark {{ ap.first_name }} as absent?" data-confirm-text="The student will be notified and you'll be taken to the follow-up page." data-confirm-ok="Mark absent">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-warning-soft btn-sm">Absent</button></form>
+          {% elif ap.detail_id %}
+            <a href="{{ url_for('advisor.session_detail', detail_id=ap.detail_id) }}" class="btn btn-secondary btn-sm">{{ icon('eye', 15) }} View report</a>
+          {% elif ap.attendance_status == 'absent' %}
+            <a href="{{ url_for('advisor.follow_up', ap_id=ap.appointment_id) }}" class="btn btn-secondary btn-sm">{{ icon('phone', 15) }} Follow up</a>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="empty"><div class="ic">{{ icon('calendar', 24) }}</div><h3>No appointments today</h3><p>Enjoy a quieter day — or open your availability for students.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack" style="gap:20px">
+    <div class="card" style="{{ 'border-color:#F8E1BE;box-shadow:0 0 0 3px var(--warning-50)' if pending }}">
+      <div class="card-head"><h3>{{ icon('file', 20) }} Special case requests</h3><a class="small strong" href="{{ url_for('advisor.requests') }}">View all</a></div>
+      <div class="list">
+        {% for r in pending[:3] %}
+        <a class="list-item" href="{{ url_for('advisor.request_detail', rid=r.request_id) }}" style="text-decoration:none;color:inherit">
+          <span class="avatar avatar-sm">{{ initials(r.first_name, r.last_name) }}</span>
+          <div class="grow"><div class="strong small">{{ r.first_name }} {{ r.last_name }}</div><div class="xs muted truncate">{{ r.request_type }} · {{ r.created_at|date('short') }}</div></div>
+          {{ request_badge(r.status) }}
+        </a>
+        {% else %}
+        <div class="empty small" style="padding:22px">{{ icon('check-circle', 22) }}<div class="mt-2">No requests waiting for your decision.</div></div>
+        {% endfor %}
+      </div>
+    </div>
+    {% if not prototype %}
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('alert', 20) }} Needs follow-up</h3><a class="small strong" href="{{ url_for('advisor.appointments', tab='missed') }}">View all</a></div>
+      <div class="list">
+        {% for ap in missed %}
+        <div class="list-item">
+          <span class="stat-icon red" style="width:36px;height:36px">{{ icon('phone', 16) }}</span>
+          <div class="grow"><div class="strong small">{{ ap.first_name }} {{ ap.last_name }}</div><div class="xs muted">Missed · {{ ap.date|date('short') }}, {{ ap.time|time }}</div></div>
+          <a href="{{ url_for('advisor.follow_up', ap_id=ap.appointment_id) }}" class="btn btn-secondary btn-sm">Contact</a>
+        </div>
+        {% else %}
+        <div class="empty small" style="padding:24px">{{ icon('check-circle', 22) }} <div class="mt-2">No missed appointments to follow up.</div></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('history', 20) }} Recent sessions</h3></div>
+      <div class="list">
+        {% for d in recent %}
+        <a class="list-item" href="{{ url_for('advisor.session_detail', detail_id=d.detail_id) }}" style="text-decoration:none;color:inherit">
+          <div class="grow"><div class="strong small">{{ d.first_name }} {{ d.last_name }}</div><div class="xs muted truncate">{{ d.category }} · {{ d.date|date('short') }}</div></div>
+          {{ issue_badge(d.issue_status) }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

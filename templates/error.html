@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, logo %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block body %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">
+  <div class="card card-pad center" style="max-width:460px;width:100%">
+    <div class="lock" style="padding:16px">
+      <div class="ic">{{ icon('alert', 32) }}</div>
+      <div class="xs muted strong">ERROR {{ code }}</div>
+      <h2 class="mt-2">{{ {404: 'Page not found', 403: 'Access denied', 400: 'Request problem'}.get(code, 'Something went wrong') }}</h2>
+      <p class="muted mt-2">{{ message }}</p>
+      <div class="row mt-6" style="justify-content:center">
+        <a href="javascript:history.back()" class="btn btn-secondary">{{ icon('arrow-left', 16) }} Go back</a>
+        <a href="{{ url_for('home_for_role') if current_user else url_for('landing') }}" class="btn btn-primary">{{ icon('home', 16) }} Home</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

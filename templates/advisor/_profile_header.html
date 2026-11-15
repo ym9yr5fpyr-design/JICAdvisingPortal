@@ -1,0 +1,31 @@
+{% from "partials/icons.html" import icon %}
+<div class="card mb-6">
+  <div class="profile-head">
+    <span class="avatar avatar-xl">{{ initials(s.first_name, s.last_name) }}</span>
+    <div class="who">
+      <div class="row" style="gap:10px;flex-wrap:wrap"><h1>{{ s.first_name }} {{ s.last_name }}</h1>
+        {% if is_mine %}<span class="badge badge-teal">Your advisee</span>{% else %}<span class="badge">Advisor: Ms. {{ s.adv_first }} {{ s.adv_last }}</span>{% endif %}
+        {% if s.gpa < 2.25 %}<span class="badge badge-danger">At risk</span>{% endif %}
+      </div>
+      <div class="facts">
+        <span class="fact">{{ icon('id', 14) }} <span class="mono">{{ s.student_id }}</span></span>
+        <span class="fact">{{ icon('grad', 14) }} {{ s.major }}</span>
+        <span class="fact">{{ icon('layers', 14) }} Level {{ s.level }}</span>
+        <span class="fact">{{ icon('mail', 14) }} {{ s.email }}</span>
+        <span class="fact">{{ icon('phone', 14) }} {{ s.phone }}</span>
+      </div>
+    </div>
+    <div class="profile-metrics">
+      <div><div class="v">{{ '%.2f'|format(s.gpa) }}</div><div class="l">GPA</div></div>
+      <div><div class="v">{{ progress.pct }}%</div><div class="l">Progress</div></div>
+      <div><div class="v">{{ sessions_count }}</div><div class="l">Sessions</div></div>
+      <div><div class="v" style="{{ 'color:var(--danger)' if open_issues }}">{{ open_issues }}</div><div class="l">Open issues</div></div>
+    </div>
+  </div>
+</div>
+{% if not prototype %}<div class="tabs">
+  <a href="{{ url_for('advisor.profile', sid=s.student_id) }}" class="{{ 'active' if tab == 'overview' }}">{{ icon('user', 16) }} Overview</a>
+  <a href="{{ url_for('advisor.degree_plan', sid=s.student_id) }}" class="{{ 'active' if tab == 'degree' }}">{{ icon('plan', 16) }} Degree Plan</a>
+  <a href="{{ url_for('advisor.history', sid=s.student_id) }}" class="{{ 'active' if tab == 'history' }}">{{ icon('history', 16) }} Session History <span class="count">{{ sessions_count }}</span></a>
+  <a href="{{ url_for('advisor.issues', sid=s.student_id) }}" class="{{ 'active' if tab == 'issues' }}">{{ icon('flag', 16) }} Academic Issues <span class="count">{{ open_issues }}</span></a>
+</div>{% endif %}

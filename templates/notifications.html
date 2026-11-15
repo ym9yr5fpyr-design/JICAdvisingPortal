@@ -1,0 +1,25 @@
+{% extends "layout_app.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Notifications</h1><p>Appointment confirmations, reminders and updates.</p></div>
+  {% if unread_count and not prototype %}
+  <form method="post" action="{{ url_for('notifications_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-secondary">{{ icon('check', 16) }} Mark all as read</button></form>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="list">
+  {% for n in rows %}
+    <div class="list-item" style="{{ 'background:var(--primary-50)' if not n.is_read }}">
+      <span class="stat-icon {{ {'success':'green','alert':'red','warning':'amber','feedback':'violet','request':'amber'}.get(n.type,'blue') }}">{{ icon({'success':'check','alert':'alert','warning':'alert','feedback':'star','reminder':'clock','request':'file'}.get(n.type,'bell'), 18) }}</span>
+      <div class="grow"><div class="{{ 'strong' if not n.is_read }}">{{ n.message }}</div><div class="xs muted mt-1">{{ n.date_time|dt }}</div></div>
+      {% if not n.is_read %}<span class="badge badge-info">New</span>{% endif %}
+    </div>
+  {% else %}
+    <div class="empty"><div class="ic">{{ icon('bell', 24) }}</div><h3>No notifications yet</h3><p>We'll let you know when something changes.</p></div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

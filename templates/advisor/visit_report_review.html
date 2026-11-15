@@ -1,0 +1,51 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import stepper, issue_badge %}
+{% block title %}Review Visit Report{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('advisor.appointments') }}">Appointments</a><span class="sep">/</span><a href="{{ url_for('advisor.profile', sid=s.student_id) }}">{{ s.first_name }} {{ s.last_name }}</a><span class="sep">/</span><span>Review report</span></div>{% endblock %}
+{% block page_title %}Visit Report{% endblock %}
+{% block content %}
+{{ stepper([('Document session', form.category), ('Review', 'Check before saving'), ('Saved', 'Added to history')], 2) }}
+
+<form method="post" class="grid grid-main">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% for k, v in form.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <div class="card">
+    <div class="card-head">
+      <div><h3>{{ icon('eye', 20) }} Review visit report</h3><p class="small muted mt-1">Once saved, the report is added to {{ s.first_name }}'s session history.</p></div>
+      {{ issue_badge(form.issue_status) }}
+    </div>
+    <div class="card-body">
+      <dl class="summary" style="margin:0">
+        <div class="summary-row"><dt>{{ icon('user', 16) }} Student</dt><dd>{{ s.first_name }} {{ s.last_name }} <span class="muted mono" style="font-weight:400">({{ s.student_id }})</span></dd><span></span></div>
+        <div class="summary-row"><dt>{{ icon('calendar', 16) }} Session</dt><dd>{{ ap.date|date }}, {{ ap.time|time }} · Attended</dd><span></span></div>
+        <div class="summary-row"><dt>{{ icon('layers', 16) }} Category</dt><dd>{{ form.category }}</dd><span></span></div>
+        <div class="summary-row"><dt>{{ icon('alert', 16) }} Issue</dt><dd style="font-weight:500">{{ form.issue }}</dd><span></span></div>
+        <div class="summary-row"><dt>{{ icon('check-circle', 16) }} Actions taken</dt><dd style="font-weight:500">{{ form.actions_taken }}</dd><span></span></div>
+        <div class="summary-row"><dt>{{ icon('target', 16) }} Solution</dt><dd style="font-weight:500">{{ form.solution or '—' }}</dd><span></span></div>
+        <div class="summary-row"><dt>{{ icon('flag', 16) }} Status</dt><dd>{{ form.issue_status }}{% if form.follow_up_date %} · follow-up on {{ form.follow_up_date|date }}{% endif %}</dd><span></span></div>
+        <div class="summary-row"><dt>{{ icon('chat', 16) }} Notes</dt><dd style="font-weight:500">{{ form.notes or '—' }}</dd><span></span></div>
+        {% if form.record_issue %}<div class="summary-row"><dt>{{ icon('plus', 16) }} Academic issue</dt><dd>Will be recorded as “{{ form.issue_type }}”</dd><span></span></div>{% endif %}
+      </dl>
+      <div class="alert alert-info mt-4">{{ icon('bell', 20) }}<div class="small">{{ s.first_name }} will be notified that the session was documented and asked to rate it.</div></div>
+    </div>
+    <div class="card-foot">
+      <button type="submit" name="action" value="edit" class="btn btn-secondary" formnovalidate>{{ icon('edit', 16) }} Edit report</button>
+      <button type="submit" name="action" value="submit" class="btn btn-primary btn-lg" data-loading="Saving…">{{ icon('check', 18) }} Save visit report</button>
+    </div>
+  </div>
+
+  <aside class="stack sticky" style="gap:16px;align-self:start">
+    <div class="card card-pad">
+      <div class="mini-profile"><span class="avatar avatar-lg">{{ initials(s.first_name, s.last_name) }}</span>
+        <div><div class="strong">{{ s.first_name }} {{ s.last_name }}</div><div class="small muted">{{ s.major }} · Level {{ s.level }}</div></div></div>
+      <div class="divider"></div>
+      <div class="stack-sm small">
+        <div class="row-between"><span class="muted">Documented by</span><strong>Ms. {{ current_user.last_name }}</strong></div>
+        <div class="row-between"><span class="muted">Date</span><strong>{{ today|date }}</strong></div>
+      </div>
+    </div>
+    <div class="note-box small">{{ icon('lock', 16) }}<span style="display:block;margin-top:4px">Reports are stored securely and visible only to advisors and administrators.</span></div>
+  </aside>
+</form>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Search Student{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('advisor.dashboard') }}">Dashboard</a><span class="sep">/</span><span>Search student</span></div>{% endblock %}
+{% block page_title %}Search Student{% endblock %}
+{% block content %}
+<div style="max-width:880px;margin:0 auto">
+  <div class="center mb-6">
+    <div class="stat-icon blue" style="width:56px;height:56px;margin:0 auto 14px;border-radius:16px">{{ icon('search', 26) }}</div>
+    <h1>Search student by ID</h1>
+    <p class="muted mt-2">Type a full or partial Student ID, then select the student to see contact information and support needs.</p>
+  </div>
+
+  <form method="get" class="card card-pad" role="search" novalidate>
+    <label for="student_id">Student ID</label>
+    <div class="row" style="gap:10px">
+      <div class="input-icon {{ 'has-error' if error }}" style="flex:1">{{ icon('id', 18) }}<input type="search" id="student_id" name="student_id" value="{{ q }}" placeholder="e.g. 441200301 or 4412003" inputmode="numeric" autofocus style="height:52px;font-size:16px"></div>
+      <button class="btn btn-primary btn-lg" style="height:52px">{{ icon('search', 18) }} Search</button>
+    </div>
+    {% if error %}<div class="field-error mt-3" role="alert">{{ icon('alert', 15) }} {{ error }}</div>
+    {% else %}<div class="field-hint">Enter at least 3 digits. Student IDs are 9 digits.</div>{% endif %}
+  </form>
+
+  {% if results %}
+  <div class="row-between mt-8 mb-4"><h3>Results for “{{ q }}”</h3><span class="small muted">{{ results|length }} student{{ 's' if results|length != 1 }} found · select a student</span></div>
+  <div class="card">
+    {% for s in results %}
+    <a class="search-hit" href="{{ url_for('advisor.profile', sid=s.student_id) }}">
+      <span class="avatar">{{ initials(s.first_name, s.last_name) }}</span>
+      <div style="flex:1;min-width:0">
+        <div class="row" style="gap:8px"><span class="strong">{{ s.first_name }} {{ s.last_name }}</span>
+          {% if s.advisor_id == current_advisor.advisor_id %}<span class="badge badge-teal">Your advisee</span>{% else %}<span class="badge no-dot">Advisor: Ms. {{ s.adv_last }}</span>{% endif %}</div>
+        <div class="small muted mt-1"><span class="mono"><mark>{{ s.student_id[:q|length] }}</mark>{{ s.student_id[q|length:] }}</span> · {{ s.major }} · Level {{ s.level }}</div>
+      </div>
+      <div class="small muted nowrap row" style="gap:6px">{{ icon('phone', 14) }}<span>{{ s.phone }}</span></div>
+      {{ icon('chevron-right', 18) }}
+    </a>
+    {% endfor %}
+  </div>
+  {% elif error and searched %}
+  <div class="card mt-6"><div class="empty"><div class="ic">{{ icon('search', 24) }}</div><h3>No matching student</h3><p>Check the ID and try again. Student IDs have 9 digits, for example 441200301.</p></div></div>
+  {% endif %}
+</div>
+{% endblock %}

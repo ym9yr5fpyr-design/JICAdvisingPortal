@@ -1,0 +1,33 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import slot_picker %}
+{%- macro day_link(iso) -%}{{ url_for('advisor.schedule', sid=s.student_id, date=iso) }}{%- endmacro -%}
+{% block title %}Schedule Appointment{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('advisor.profile', sid=s.student_id) }}">{{ s.first_name }} {{ s.last_name }}</a><span class="sep">/</span><span>Schedule appointment</span></div>{% endblock %}
+{% block page_title %}Schedule Appointment{% endblock %}
+{% block content %}
+<form method="post" class="grid grid-main" data-validate-slot>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="card">
+    <div class="card-head"><div><h3>{{ icon('calendar-plus', 20) }} New appointment for {{ s.first_name }}</h3><p class="small muted mt-1">Choose one of your available slots. The student is notified immediately.</p></div></div>
+    <div class="card-body">
+      <div class="alert alert-error mb-4 hidden" id="slotError" role="alert">{{ icon('alert', 20) }}<div>Please select a time slot.</div></div>
+      <div class="grid grid-2" style="gap:16px">
+        <div class="field"><label for="reason">Reason</label><select id="reason" name="reason">{% for c in categories %}<option>{{ c }}</option>{% endfor %}<option selected>Advisor follow-up</option></select></div>
+        <input type="hidden" name="mode" value="In person">
+      </div>
+      {{ slot_picker(days, counts, selected, slots, day_link) }}
+      <div class="field mt-6 mb-0"><label for="notes">Notes for the student</label><textarea id="notes" name="notes" placeholder="Optional message included in the notification."></textarea></div>
+    </div>
+    <div class="card-foot">
+      <a href="{{ url_for('advisor.profile', sid=s.student_id) }}" class="btn btn-ghost">Cancel</a>
+      <button class="btn btn-primary">{{ icon('check', 16) }} Create appointment</button>
+    </div>
+  </div>
+  <aside class="card card-pad sticky" style="align-self:start">
+    <div class="mini-profile"><span class="avatar avatar-lg">{{ initials(s.first_name, s.last_name) }}</span><div><div class="strong">{{ s.first_name }} {{ s.last_name }}</div><div class="small muted mono">{{ s.student_id }}</div></div></div>
+    <div class="divider"></div>
+    <div class="stack-sm small"><div class="row" style="gap:8px">{{ icon('mail', 15) }} {{ s.email }}</div><div class="row" style="gap:8px">{{ icon('phone', 15) }} {{ s.phone }}</div></div>
+  </aside>
+</form>
+{% endblock %}

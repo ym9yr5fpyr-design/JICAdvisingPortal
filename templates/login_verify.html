@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, logo %}
+{% from "partials/macros.html" import flashes with context %}
+{% block title %}Sign-in verification{% endblock %}
+{% block body %}
+<div class="auth">
+  <aside class="auth-side">
+    <a class="brand" href="{{ url_for('landing') }}">{{ logo(44) }}<div><div class="brand-name">JIC Advising Portal</div><div class="brand-sub">Jubail Industrial College</div></div></a>
+    <h2>Two-step sign in.<br>Keeping your account secure.</h2>
+    <p>After your password, we send a one-time password (OTP) by SMS to the mobile number registered by the administrator. Only you can complete the sign in.</p>
+    <div class="auth-points">
+      <div><span class="ic">{{ icon('smartphone', 18) }}</span> The code is sent by SMS to your number</div>
+      <div><span class="ic">{{ icon('clock', 18) }}</span> The code expires after 5 minutes</div>
+      <div><span class="ic">{{ icon('shield-check', 18) }}</span> 3 attempts allowed for your security</div>
+    </div>
+    <p class="xs" style="color:#7F95BC">© 2026 Jubail Industrial College</p>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-form" style="max-width:440px">
+      <a href="{{ url_for('login') }}" class="small muted row" style="gap:6px;margin-bottom:24px">{{ icon('arrow-left', 16) }} Back to sign in</a>
+      <div class="row" style="gap:10px;margin-bottom:6px"><span class="badge badge-teal no-dot">{{ icon('smartphone', 13) }} SMS verification</span><span class="small muted">Step 2 of 2</span></div>
+      <div class="stat-icon blue mt-4" style="width:60px;height:60px;border-radius:18px">{{ icon('smartphone', 28) }}</div>
+      <h1 class="mt-4">Enter verification code</h1>
+      <p class="muted mb-6">We sent a 6-digit code by SMS to <strong style="color:var(--text)">{{ masked }}</strong>.</p>
+      {{ flashes() }}
+      {% if error %}<div class="alert alert-error mb-4" role="alert">{{ icon('x-circle', 20) }}<div>{{ error }}</div></div>{% endif %}
+      {% if info %}<div class="alert alert-success mb-4" role="status">{{ icon('check-circle', 20) }}<div>{{ info }}</div></div>{% endif %}
+
+      <form method="post" novalidate data-otp>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Verification code <span class="req">*</span></label>
+        <div class="otp {{ 'has-error' if error }}">
+          {% for i in range(6) %}<input type="text" name="code" inputmode="numeric" maxlength="1" aria-label="Digit {{ i + 1 }}" {{ 'autofocus' if loop.first }} autocomplete="{{ 'one-time-code' if loop.first else 'off' }}">{% endfor %}
+        </div>
+        <div class="row-between small mt-3">
+          <span class="muted row" style="gap:6px">{{ icon('clock', 15) }} Code expires in <strong id="otpTimer" data-seconds="{{ remaining }}" style="color:var(--text)">{{ '%d:%02d'|format(remaining // 60, remaining % 60) }}</strong></span>
+        </div>
+        <button type="submit" name="action" value="verify" class="btn btn-primary btn-lg w-full mt-6" data-loading="Verifying…">{{ icon('shield-check', 18) }} Verify and sign in</button>
+      </form>
+      {% if sms_code %}
+      <div class="sms-sim mt-6" aria-live="polite">
+        <div class="sms-head">{{ icon('smartphone', 15) }} <span>SMS · {{ masked }}</span><span class="ml-auto">now</span></div>
+        <div class="sms-body">JIC Advising Portal: your sign-in code is</div>
+        <div class="sms-code">{{ sms_code }}</div>
+        <div class="sms-foot">It expires in 5 minutes. Do not share this code.</div>
+      </div>
+      {% endif %}
+      <form method="post" class="center mt-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <span class="small muted">Didn't receive the code?</span>
+        <button type="submit" name="action" value="resend" class="btn btn-ghost btn-sm" style="color:var(--primary)">{{ icon('refresh', 14) }} Resend code</button>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

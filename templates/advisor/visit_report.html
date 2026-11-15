@@ -1,0 +1,124 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import stepper, issue_badge %}
+{% macro err(name) -%}{% if errors[name] %}<div class="field-error" role="alert">{{ icon('alert', 14) }} {{ errors[name] }}</div>{% endif %}{%- endmacro %}
+{% block title %}Visit Report{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('advisor.appointments') }}">Appointments</a><span class="sep">/</span><a href="{{ url_for('advisor.profile', sid=s.student_id) }}">{{ s.first_name }} {{ s.last_name }}</a><span class="sep">/</span><span>Visit report</span></div>{% endblock %}
+{% block page_title %}Visit Report{% endblock %}
+{% block content %}
+{{ stepper([('Document session', 'Issue, actions & solution'), ('Review', 'Check before saving'), ('Saved', 'Added to history')], 1) }}
+
+<form method="post" class="grid grid-main" novalidate data-unsaved>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="card">
+    <div class="card-head">
+      <div><h3>{{ icon('clipboard', 20) }} Advising session report</h3><p class="small muted mt-1">{{ ap.date|date }} · {{ ap.time|time }} – {{ ap.end_time|time }} · {{ ap.reason }}</p></div>
+      <span class="badge badge-info">Appointment #{{ '%05d'|format(ap.appointment_id) }}</span>
+    </div>
+    <div class="card-body">
+      {% if errors %}
+      <div class="alert alert-error mb-6" role="alert">{{ icon('alert', 20) }}<div><div class="alert-title">Please fix {{ errors|length }} field{{ 's' if errors|length > 1 }} below</div>Required fields are marked with *</div></div>
+      {% endif %}
+
+      <div class="grid grid-2" style="gap:16px">
+        <div class="field {{ 'has-error' if errors.category }}">
+          <label for="category">Category <span class="req">*</span></label>
+          <select id="category" name="category" required>
+            {% for c in categories %}<option {{ 'selected' if form.category == c }}>{{ c }}</option>{% endfor %}
+          </select>{{ err('category') }}
+        </div>
+        <div class="field">
+          <label>Attendance</label>
+          <div class="row" style="height:44px;gap:8px"><span class="badge badge-success">Attended</span><span class="small muted">Saving this report marks the student as attended.</span></div>
+        </div>
+      </div>
+
+      <div class="field {{ 'has-error' if errors.issue }}">
+        <label for="issue">Student's issue <span class="req">*</span></label>
+        <textarea id="issue" name="issue" maxlength="800" placeholder="What did the student need help with?" required data-count>{{ form.issue }}</textarea>
+        <div class="row-between">{{ err('issue') }}<div class="char-count ml-auto"><span data-count-for="issue">{{ form.issue|length }}</span>/800</div></div>
+      </div>
+
+      <div class="field {{ 'has-error' if errors.actions_taken }}">
+        <label for="actions_taken">Actions taken <span class="req">*</span></label>
+        <textarea id="actions_taken" name="actions_taken" maxlength="800" placeholder="What did you do during the session? (reviewed plan, explained policy, referred to…)" required data-count>{{ form.actions_taken }}</textarea>
+        <div class="row-between">{{ err('actions_taken') }}<div class="char-count ml-auto"><span data-count-for="actions_taken">{{ form.actions_taken|length }}</span>/800</div></div>
+      </div>
+
+      <div class="field">
+        <label for="solution">Solution provided</label>
+        <textarea id="solution" name="solution" maxlength="800" placeholder="Agreed solution or next steps for the student." data-count>{{ form.solution }}</textarea>
+        <div class="char-count"><span data-count-for="solution">{{ form.solution|length }}</span>/800</div>
+      </div>
+
+      <div class="grid grid-2" style="gap:16px">
+        <div class="field {{ 'has-error' if errors.issue_status }}">
+          <label for="issue_status">Issue status <span class="req">*</span></label>
+          <div class="seg w-full" style="display:flex" role="radiogroup" aria-label="Issue status">
+            {% for st in statuses %}
+            <label style="flex:1;margin:0;cursor:pointer"><input type="radio" name="issue_status" value="{{ st }}" class="sr-only" {{ 'checked' if form.issue_status == st }}><span class="seg-opt">{{ st }}</span></label>
+            {% endfor %}
+          </div>{{ err('issue_status') }}
+        </div>
+        <div class="field {{ 'has-error' if errors.follow_up_date }}">
+          <label for="follow_up_date">Follow-up date</label>
+          <input type="date" id="follow_up_date" name="follow_up_date" value="{{ form.follow_up_date }}" min="{{ today.isoformat() }}">
+          {% if errors.follow_up_date %}{{ err('follow_up_date') }}{% else %}<div class="field-hint">Required if the issue is not resolved and no solution is given.</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="notes">Additional notes <span class="muted" style="font-weight:400">(private to advisors)</span></label>
+        <textarea id="notes" name="notes" maxlength="800" placeholder="Anything useful for future reference." style="min-height:76px">{{ form.notes }}</textarea>
+      </div>
+
+      <div class="note-box">
+        <label class="checkbox"><input type="checkbox" name="record_issue" value="1" {{ 'checked' if form.record_issue }} data-toggle-target="#issueTypeWrap">
+          <span><strong>Also record as an academic issue</strong><br><span class="small muted">Track this case on the student's academic issues list until resolved.</span></span></label>
+        <div id="issueTypeWrap" class="mt-3 {{ '' if form.record_issue else 'hidden' }}" style="max-width:300px">
+          <label for="issue_type">Issue type</label>
+          <select id="issue_type" name="issue_type">{% for t in issue_types %}<option {{ 'selected' if form.issue_type == t }}>{{ t }}</option>{% endfor %}</select>
+        </div>
+      </div>
+    </div>
+    <div class="card-foot">
+      <a href="{{ url_for('advisor.appointments') }}" class="btn btn-ghost">Cancel</a>
+      <button type="submit" name="action" value="review" class="btn btn-primary">Review report {{ icon('arrow-right', 16) }}</button>
+    </div>
+  </div>
+
+  <aside class="stack sticky" style="gap:16px;align-self:start">
+    <div class="card card-pad">
+      <div class="mini-profile">
+        <span class="avatar avatar-lg">{{ initials(s.first_name, s.last_name) }}</span>
+        <div><div class="strong">{{ s.first_name }} {{ s.last_name }}</div><div class="small muted mono">{{ s.student_id }}</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="stack-sm small">
+        <div class="row-between"><span class="muted">Major</span><strong>{{ s.major }}</strong></div>
+        <div class="row-between"><span class="muted">Level</span><strong>{{ s.level }}</strong></div>
+        <div class="row-between"><span class="muted">GPA</span><strong style="{{ 'color:var(--danger)' if s.gpa < 2.25 }}">{{ '%.2f'|format(s.gpa) }}</strong></div>
+      </div>
+      <div class="row-between small mt-4"><span class="muted">Degree progress</span><strong>{{ progress.pct }}%</strong></div>
+      <div class="progress mt-2"><span class="teal" style="width:{{ progress.pct }}%"></span></div>
+      <a href="{{ url_for('advisor.degree_plan', sid=s.student_id) }}" class="btn btn-secondary btn-sm w-full mt-4" target="_blank">{{ icon('plan', 15) }} Open degree plan</a>
+    </div>
+    {% if ap.notes %}
+    <div class="card card-pad"><div class="label">Student's note</div><p class="small">“{{ ap.notes }}”</p></div>
+    {% endif %}
+    <div class="card">
+      <div class="card-head" style="padding:14px 18px"><h4>Open issues</h4><span class="badge {{ 'badge-danger' if open_issues else 'badge-success' }} no-dot">{{ open_issues|length }}</span></div>
+      <div class="list">
+        {% for i in open_issues %}<div class="list-item" style="padding:12px 18px"><div class="grow small"><strong>{{ i.issue_type }}</strong><div class="xs muted">{{ i.description }}</div></div></div>
+        {% else %}<div class="small muted" style="padding:14px 18px">None</div>{% endfor %}
+      </div>
+    </div>
+    {% if last %}
+    <div class="card card-pad">
+      <div class="label">Last session · {{ last.date|date('short') }}</div>
+      <p class="small"><strong>{{ last.category }}:</strong> {{ last.solution or last.actions_taken }}</p>
+    </div>
+    {% endif %}
+  </aside>
+</form>
+{% endblock %}
