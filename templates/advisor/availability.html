@@ -1,0 +1,36 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}My Availability{% endblock %}
+{% block page_title %}My Availability{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My Availability</h1><p>Students can only book slots that are open. Click a free slot to block or reopen it.</p></div>
+</div>
+<div class="card">
+  <div class="card-body">
+    <div class="day-strip">
+      {% for d in days %}{% set iso = d.isoformat() %}
+      <a href="{{ url_for('advisor.availability', date=iso) }}" class="day-chip {{ 'active' if iso == selected }}">
+        <span class="dw">{{ d|date('day') }}</span><span class="dn">{{ d|date('num') }}</span><span class="dm">{{ d|date('month') }}</span><span class="df">{{ counts[iso] }} open</span></a>
+      {% endfor %}
+    </div>
+    <h3 class="mt-6 mb-4">{{ selected|date }}</h3>
+    <div class="grid grid-3" style="gap:12px">
+      {% for s in slots %}
+      <div class="card row" style="padding:14px 16px;gap:12px;{{ 'background:var(--surface-2)' if s.status == 'blocked' }}">
+        <div class="time-block" style="width:auto">{{ s.start_time|time }}<div class="muted">– {{ s.end_time|time }}</div></div>
+        <div style="flex:1">
+          {% if s.status == 'booked' %}<span class="badge badge-info">Booked</span><div class="xs muted mt-1">{{ s.first_name ~ ' ' ~ s.last_name if s.first_name else 'Student' }}</div>
+          {% elif s.status == 'blocked' %}<span class="badge">Unavailable</span>
+          {% else %}<span class="badge badge-success">Open</span>{% endif %}
+        </div>
+        {% if s.status != 'booked' %}
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="slot" value="{{ s.availability_id }}"><input type="hidden" name="date" value="{{ selected }}">
+          <button class="btn btn-sm {{ 'btn-secondary' if s.status == 'blocked' else 'btn-ghost' }}">{{ 'Reopen' if s.status == 'blocked' else 'Block' }}</button></form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

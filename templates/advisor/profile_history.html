@@ -1,0 +1,46 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import issue_badge, stars %}
+{% block title %}Session History · {{ s.first_name }} {{ s.last_name }}{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('advisor.search') }}">Search student</a><span class="sep">/</span><a href="{{ url_for('advisor.profile', sid=s.student_id) }}">{{ s.first_name }} {{ s.last_name }}</a><span class="sep">/</span><span>Session history</span></div>{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block content %}
+{% include "advisor/_profile_header.html" %}
+
+<form method="get" class="row-between mb-4 row-wrap">
+  <div class="input-icon" style="flex:1;max-width:420px">{{ icon('search', 18) }}<input type="search" name="q" value="{{ q }}" placeholder="Search issues, actions, solutions, notes…"></div>
+  <span class="small muted">{{ rows|length }} record{{ 's' if rows|length != 1 }} · newest first</span>
+</form>
+
+{% if rows %}
+<div class="timeline">
+  {% for d in rows %}
+  <div class="tl-item {{ 'follow' if d.kind == 'follow_up' }} {{ 'hl' if highlight == d.detail_id }}">
+    <div class="card">
+      <div class="card-head" style="padding:14px 20px">
+        <div class="row" style="gap:10px;flex-wrap:wrap">
+          <span class="strong">{{ d.date|date }}</span>
+          {% if d.time %}<span class="small muted">{{ d.time|time }}</span>{% endif %}
+          <span class="badge {{ 'badge-warning' if d.kind == 'follow_up' else 'badge-info' }} no-dot">{{ 'Absent follow-up' if d.kind == 'follow_up' else d.category }}</span>
+          {{ issue_badge(d.issue_status) }}
+        </div>
+        <div class="row small muted" style="gap:10px">{% if d.rating %}{{ stars(d.rating, 14) }}{% endif %} Dr. {{ d.adv_last }}
+          <a href="{{ url_for('advisor.session_detail', detail_id=d.detail_id) }}" class="btn btn-ghost btn-sm">{{ icon('eye', 15) }}</a></div>
+      </div>
+      <div class="card-body" style="padding:18px 20px">
+        <div class="tl-grid">
+          <div><div class="k">Issue</div><div class="small">{{ d.issue }}</div></div>
+          <div><div class="k">Actions taken</div><div class="small">{{ d.actions_taken }}</div></div>
+          <div><div class="k">Solution</div><div class="small">{{ d.solution or '—' }}</div></div>
+        </div>
+        {% if d.notes %}<div class="note-box mt-3 small"><strong>Notes:</strong> {{ d.notes }}</div>{% endif %}
+        {% if d.follow_up_date %}<div class="small mt-3 row" style="gap:6px;color:var(--warning)">{{ icon('flag', 14) }} Follow-up on {{ d.follow_up_date|date }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><div class="ic">{{ icon('history', 24) }}</div><h3>{{ 'No matching records' if q else 'No sessions yet' }}</h3><p>{{ 'Try a different keyword.' if q else 'Documented sessions will appear here.' }}</p></div></div>
+{% endif %}
+{% endblock %}
