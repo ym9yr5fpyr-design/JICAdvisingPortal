@@ -1,0 +1,34 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import request_badge %}
+{% block title %}Special Case Requests{% endblock %}
+{% block page_title %}Special Case Requests{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My special case requests</h1><p>Requests you sent to your advisor and their decisions.</p></div>
+  {% if has_appointment %}<a href="{{ url_for('student.request_new') }}" class="btn btn-primary">{{ icon('file-plus', 18) }} New special case request</a>{% endif %}
+</div>
+<div class="card">
+  <div class="list">
+    {% for r in rows %}
+    <a class="list-item" href="{{ url_for('student.request_detail', rid=r.request_id) }}" style="text-decoration:none;color:inherit;{{ 'background:var(--teal-50)' if highlight == r.request_id }}">
+      <span class="stat-icon {{ {'Approved':'green','Rejected':'red'}.get(r.status,'amber') }}">{{ icon({'Approved':'check-circle','Rejected':'x-circle'}.get(r.status,'clock'), 20) }}</span>
+      <div class="grow">
+        <div class="row" style="gap:8px"><span class="strong">{{ r.request_type }}</span>{% if r.course %}<span class="badge no-dot">{{ r.course }}</span>{% endif %}</div>
+        <div class="small muted truncate">{{ r.advisor_comment if r.status != 'Pending' and r.advisor_comment else r.details }}</div>
+        <div class="xs muted mt-1">Submitted {{ r.created_at|dt }}{% if r.ap_date %} · for appointment on {{ r.ap_date|date('short') }}{% endif %}</div>
+      </div>
+      {{ request_badge(r.status) }}
+      {{ icon('chevron-right', 18) }}
+    </a>
+    {% else %}
+    <div class="empty">
+      <div class="ic">{{ icon('file', 24) }}</div>
+      <h3>No special case requests yet</h3>
+      <p>{{ 'Have a special case? Send it to your advisor.' if has_appointment else 'Book an appointment first, then you can submit a special case request.' }}</p>
+      <a href="{{ url_for('student.request_new') if has_appointment else url_for('student.book_topic') }}" class="btn btn-primary mt-4">{{ icon('file-plus' if has_appointment else 'calendar-plus', 16) }} {{ 'New special case request' if has_appointment else 'Book appointment' }}</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

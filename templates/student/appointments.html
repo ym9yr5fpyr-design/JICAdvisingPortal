@@ -1,0 +1,55 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import date_block, status_badge, stars %}
+{% block title %}My Appointments{% endblock %}
+{% block page_title %}My Appointments{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My Appointments</h1><p>View, reschedule or cancel your advising appointments.</p></div>
+  <a href="{{ url_for('student.book_topic') }}" class="btn btn-primary">{{ icon('calendar-plus', 18) }} Book new</a>
+</div>
+
+{% if not prototype %}<div class="tabs">
+  <a href="{{ url_for('student.appointments', tab='upcoming') }}" class="{{ 'active' if tab != 'past' }}">{{ icon('calendar', 16) }} Upcoming <span class="count">{{ counts.upcoming }}</span></a>
+  <a href="{{ url_for('student.appointments', tab='past') }}" class="{{ 'active' if tab == 'past' }}">{{ icon('history', 16) }} Past <span class="count">{{ counts.past }}</span></a>
+</div>{% endif %}
+
+<div class="card">
+  <div class="list">
+  {% for ap in rows %}
+    <div class="list-item {{ 'highlight' if highlight == ap.appointment_id }}" style="{{ 'background:var(--teal-50)' if highlight == ap.appointment_id }}">
+      {{ date_block(ap.date) }}
+      <div class="time-block">{{ ap.time|time }}<div class="muted">{{ ap.date|rel }}</div></div>
+      <div class="grow">
+        <div class="row" style="gap:8px"><span class="strong">{{ ap.reason }}</span>{{ status_badge(ap) }}{% if highlight == ap.appointment_id %}<span class="badge badge-teal no-dot">Just updated</span>{% endif %}</div>
+        <div class="small muted mt-1 row row-wrap" style="gap:14px">
+          <span class="row" style="gap:6px">{{ icon('user', 14) }} Ms. {{ advisor.first_name }} {{ advisor.last_name }}</span>
+          <span class="row" style="gap:6px">{{ icon('pin', 14) }} {{ ap.location }}</span>
+        </div>
+      </div>
+      <div class="actions row">
+        {% if ap.status == 'scheduled' and tab != 'past' %}
+          <a href="{{ url_for('student.request_new', appointment=ap.appointment_id) }}" class="btn btn-primary btn-sm">{{ icon('file-plus', 15) }} Special case request</a>
+          {% if not prototype %}<a href="{{ url_for('student.reschedule', ap_id=ap.appointment_id) }}" class="btn btn-secondary btn-sm">{{ icon('refresh', 15) }} Reschedule</a>
+          <form method="post" action="{{ url_for('student.cancel', ap_id=ap.appointment_id) }}" data-confirm="Cancel this appointment?" data-confirm-text="Your slot on {{ ap.date|date }} at {{ ap.time|time }} will be released and your advisor will be notified." data-confirm-ok="Yes, cancel it">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-danger-soft btn-sm">{{ icon('x', 15) }} Cancel</button>
+          </form>{% endif %}
+        {% elif ap.detail_id and not ap.rating %}
+          <a href="{{ url_for('student.feedback', detail_id=ap.detail_id) }}" class="btn btn-secondary btn-sm">{{ icon('star', 15) }} Rate session</a>
+        {% elif ap.rating %}
+          {{ stars(ap.rating, 14) }}
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <div class="empty">
+      <div class="ic">{{ icon('calendar', 24) }}</div>
+      <h3>{{ 'No upcoming appointments' if tab != 'past' else 'No past appointments' }}</h3>
+      <p>{{ 'Book a session with your advisor whenever you need help.' if tab != 'past' else 'Your completed sessions will appear here.' }}</p>
+      {% if tab != 'past' %}<a href="{{ url_for('student.book_topic') }}" class="btn btn-primary mt-4">{{ icon('calendar-plus', 16) }} Book appointment</a>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

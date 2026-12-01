@@ -1,0 +1,109 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import date_block, issue_badge, request_badge %}
+{% block title %}{{ s.first_name }} {{ s.last_name }}{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('advisor.search') }}">Search student</a><span class="sep">/</span><span>{{ s.first_name }} {{ s.last_name }}</span></div>{% endblock %}
+{% block page_title %}Student Information{% endblock %}
+{% block content %}
+{% include "advisor/_profile_header.html" %}
+
+<div class="grid grid-main">
+  <div class="stack" style="gap:20px">
+    <div class="card" id="contact">
+      <div class="card-head"><h3>{{ icon('phone', 20) }} Contact information</h3><span class="badge badge-teal no-dot">For follow-up</span></div>
+      <div class="card-body">
+        <div class="kv">
+          <div><div class="k">Full name</div><div class="v">{{ s.first_name }} {{ s.last_name }}</div></div>
+          <div><div class="k">Student ID</div><div class="v mono">{{ s.student_id }}</div></div>
+          <div><div class="k">{{ icon('mail', 14) }} Institutional email</div><div class="v">{% if prototype %}{{ s.email }}{% else %}<a href="mailto:{{ s.email }}">{{ s.email }}</a>{% endif %}</div></div>
+          <div><div class="k">{{ icon('phone', 14) }} Mobile</div><div class="v">{% if prototype %}{{ s.phone }}{% else %}<a href="tel:{{ s.phone }}">{{ s.phone }}</a>{% endif %}</div></div>
+          <div><div class="k">Department</div><div class="v">{{ s.department }}</div></div>
+          <div><div class="k">Major</div><div class="v">{{ s.major }}</div></div>
+          <div><div class="k">Admission year</div><div class="v">{{ s.admission_year }}</div></div>
+          <div><div class="k">Account status</div><div class="v"><span class="badge {{ 'badge-success' if s.user_status == 'active' else 'badge-danger' }}">{{ s.user_status|title }}</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="support">
+      <div class="card-head"><h3>{{ icon('heart', 20) }} Student support needs</h3>{% if authorized %}<span class="badge badge-violet no-dot">{{ icon('lock', 12) }} Confidential</span>{% endif %}</div>
+      <div class="card-body">
+        {% if authorized %}
+          {% if support %}
+          <div class="kv">
+            <div><div class="k">Support details</div><div class="v" style="font-weight:500">{{ support.support_details }}</div></div>
+            <div><div class="k">Recommended action</div><div class="v" style="font-weight:500">{{ support.recommended_action }}</div></div>
+          </div>
+          <div class="xs muted mt-4 row" style="gap:6px">{{ icon('activity', 13) }} Last updated {{ support.last_updated|date }} · your access was recorded in the audit log.</div>
+          {% else %}
+          <div class="row" style="gap:12px"><span class="stat-icon green">{{ icon('check-circle', 20) }}</span><div><div class="strong">No support needs on file</div><div class="small muted">This student has no recorded medical or support needs.</div></div></div>
+          {% endif %}
+        {% else %}
+          <div class="row" style="gap:14px;align-items:flex-start"><span class="stat-icon red">{{ icon('lock', 20) }}</span>
+            <div><div class="strong">Access restricted</div>
+              <div class="small muted mt-1">Medical and support information is visible only to the student's assigned advisor{% if not is_mine %} (Ms. {{ s.adv_first }} {{ s.adv_last }}){% endif %}. This attempt was recorded in the audit log.</div></div></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('grad', 20) }} Academic background</h3>{% if not prototype %}<a href="{{ url_for('advisor.degree_plan', sid=s.student_id) }}" class="small strong">Degree plan {{ icon('chevron-right', 14) }}</a>{% endif %}</div>
+      <div class="card-body">
+        <div class="row" style="gap:24px;flex-wrap:wrap">
+          <div class="ring" style="--p: {{ progress.pct }}"><div><div><div class="v">{{ progress.pct }}%</div><div class="l">completed</div></div></div></div>
+          <div class="kv" style="flex:1;min-width:260px">
+            <div><div class="k">Cumulative GPA</div><div class="v">{{ '%.2f'|format(s.gpa) }} / 4.00</div></div>
+            <div><div class="k">Current level</div><div class="v">Level {{ s.level }} of 8</div></div>
+            <div><div class="k">Completed</div><div class="v">{{ progress.count_done }} courses · {{ progress.done }} cr</div></div>
+            <div><div class="k">Remaining</div><div class="v">{{ progress.count_rem + progress.count_inprog }} courses · {{ progress.remaining + progress.in_progress }} cr</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="stack" style="gap:20px">
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('calendar', 20) }} Upcoming appointments</h3></div>
+      <div class="list">
+        {% for ap in upcoming %}
+        <div class="list-item" style="flex-wrap:wrap">
+          {{ date_block(ap.date) }}
+          <div class="grow"><div class="strong small">{{ ap.reason }}</div><div class="xs muted">{{ ap.date|rel }} · {{ ap.time|time }}</div></div>
+          {% if not prototype and ap.advisor_id == current_advisor.advisor_id and ap.date <= today.isoformat() %}
+          <a href="{{ url_for('advisor.visit_report', ap_id=ap.appointment_id) }}" class="btn btn-primary btn-sm w-full">{{ icon('file-plus', 15) }} Start visit report</a>
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="empty small" style="padding:22px">No upcoming appointments.</div>
+        {% endfor %}
+      </div>
+      {% if not prototype %}<div class="card-foot"><a href="{{ url_for('advisor.schedule', sid=s.student_id) }}" class="btn btn-secondary btn-sm w-full">{{ icon('calendar-plus', 15) }} Schedule appointment</a></div>{% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('file', 20) }} Special case requests</h3></div>
+      <div class="list">
+        {% for r in requests %}
+        {% if prototype %}<div class="list-item">{% else %}<a class="list-item" href="{{ url_for('advisor.request_detail', rid=r.request_id) }}" style="text-decoration:none;color:inherit">{% endif %}
+          <div class="grow"><div class="strong small">{{ r.request_type }}</div><div class="xs muted">{{ r.created_at|date('short') }}</div></div>{{ request_badge(r.status) }}
+        {% if prototype %}</div>{% else %}</a>{% endif %}
+        {% else %}
+        <div class="empty small" style="padding:22px">No special case requests.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('flag', 20) }} Open issues</h3>{% if not prototype %}<a href="{{ url_for('advisor.issues', sid=s.student_id) }}" class="small strong">Manage</a>{% endif %}</div>
+      <div class="list">
+        {% for i in issues %}
+        <div class="list-item"><div class="grow"><div class="strong small">{{ i.issue_type }}</div><div class="xs muted">{{ i.description }}</div></div>{{ issue_badge(i.status) }}</div>
+        {% else %}
+        <div class="empty small" style="padding:22px">{{ icon('check-circle', 20) }}<div class="mt-2">No open academic issues.</div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

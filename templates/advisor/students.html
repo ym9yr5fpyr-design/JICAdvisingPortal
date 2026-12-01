@@ -1,0 +1,32 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}My Advisees{% endblock %}
+{% block page_title %}My Advisees{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My Advisees</h1><p>{{ rows|length }} student{{ 's' if rows|length != 1 }} assigned to you.</p></div>
+  <form method="get" class="input-icon" style="width:320px">{{ icon('search', 18) }}<input type="search" name="q" value="{{ q }}" placeholder="Filter by name, ID or major…"></form>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Student</th><th>Major</th><th>Level</th><th>GPA</th><th>Open issues</th><th>Last session</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><div class="row"><span class="avatar avatar-sm">{{ initials(r.first_name, r.last_name) }}</span><div><div class="strong small">{{ r.first_name }} {{ r.last_name }}</div><div class="xs muted mono">{{ r.student_id }}</div></div></div></td>
+        <td class="small">{{ r.major }}</td>
+        <td class="small">{{ r.level }}</td>
+        <td><span class="strong small" style="{{ 'color:var(--danger)' if r.gpa < 2.25 }}">{{ '%.2f'|format(r.gpa) }}</span></td>
+        <td>{% if r.open_issues %}<span class="badge badge-danger">{{ r.open_issues }} open</span>{% else %}<span class="badge badge-success">None</span>{% endif %}</td>
+        <td class="small muted">{{ r.last_session|date('short') if r.last_session else '—' }}</td>
+        <td style="text-align:right"><a href="{{ url_for('advisor.profile', sid=r.student_id) }}" class="btn btn-secondary btn-sm">Profile {{ icon('chevron-right', 14) }}</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7"><div class="empty small">No students match “{{ q }}”.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

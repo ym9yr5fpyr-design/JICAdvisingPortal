@@ -1,0 +1,96 @@
+{% from "partials/icons.html" import icon %}
+
+{% macro flashes() -%}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-stack">
+  {% for cat, msg in messages %}
+  {% set c = 'error' if cat == 'error' else cat %}
+  <div class="alert alert-{{ c }}" role="status" data-autohide>
+    {{ icon({'success':'check-circle','error':'x-circle','warning':'alert'}.get(c, 'info'), 20) }}
+    <div>{{ msg }}</div>
+    {% if not prototype %}<button class="close" type="button" aria-label="Dismiss" onclick="this.parentElement.remove()">{{ icon('x', 16) }}</button>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+{%- endmacro %}
+
+{% macro stepper(steps, current) -%}
+<nav class="stepper" aria-label="Progress">
+  {% for title, sub in steps %}
+    {% set n = loop.index %}
+    <div class="step {{ 'done' if n < current else ('active' if n == current else '') }}" {% if n == current %}aria-current="step"{% endif %}>
+      <span class="num">{% if n < current %}{{ icon('check', 15, 3) }}{% else %}{{ n }}{% endif %}</span>
+      <span class="label-text">{{ title }}<span class="sub">{{ sub }}</span></span>
+    </div>
+    {% if not loop.last %}<div class="step-line {{ 'done' if n < current }}"></div>{% endif %}
+  {% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro status_badge(ap) -%}
+{% if ap.status == 'cancelled' %}<span class="badge badge-danger">Cancelled</span>
+{% elif ap.attendance_status == 'absent' %}<span class="badge badge-warning">Missed</span>
+{% elif ap.status == 'completed' %}<span class="badge badge-success">Completed</span>
+{% else %}<span class="badge badge-info">Scheduled</span>{% endif %}
+{%- endmacro %}
+
+{% macro issue_badge(status) -%}
+{% if status == 'Resolved' %}<span class="badge badge-success">Resolved</span>
+{% elif status == 'In Progress' %}<span class="badge badge-warning">In Progress</span>
+{% else %}<span class="badge badge-danger">Open</span>{% endif %}
+{%- endmacro %}
+
+{% macro stars(n, size=16) -%}
+<span class="stars" aria-label="{{ n }} out of 5 stars">
+{% for i in range(1, 6) %}<span class="{{ '' if i <= (n or 0) else 'off' }}"><svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>{% endfor %}
+</span>
+{%- endmacro %}
+
+{% macro date_block(d) -%}
+<div class="date-block"><div class="m">{{ d|date('month') }}</div><div class="d">{{ d|date('num') }}</div></div>
+{%- endmacro %}
+
+{# Date strip + slot grid used for booking / rescheduling / advisor scheduling #}
+{% macro slot_picker(days, counts, selected, slots, link, chosen=None) -%}
+<div class="day-strip" role="tablist" aria-label="Choose a date">
+  {% for d in days %}
+    {% set iso = d.isoformat() %}
+    <a href="{{ link(iso) }}" class="day-chip {{ 'active' if iso == selected }} {{ 'full' if not counts[iso] }}" role="tab" aria-selected="{{ 'true' if iso == selected else 'false' }}">
+      <span class="dw">{{ d|date('day') }}</span>
+      <span class="dn">{{ d|date('num') }}</span>
+      <span class="dm">{{ d|date('month') }}</span>
+      <span class="df">{{ counts[iso] ~ ' free' if counts[iso] else 'Full' }}</span>
+    </a>
+  {% endfor %}
+</div>
+{% set morning = slots|selectattr('start_time', 'lt', '12:00')|list %}
+{% set afternoon = slots|selectattr('start_time', 'ge', '12:00')|list %}
+{% for label, group in [('Morning', morning), ('Afternoon', afternoon)] if group %}
+  <div class="slot-group-label">{{ icon('clock', 14) }} {{ label }}</div>
+  <div class="slot-grid">
+    {% for s in group %}
+      {% set disabled = s.status != 'available' or s.past %}
+      <label class="slot {{ 'past' if s.past else ('taken' if s.status != 'available') }}" title="{{ 'Not available' if disabled else 'Available' }}">
+        <input type="radio" name="slot" value="{{ s.availability_id }}" {{ 'disabled' if disabled }} {{ 'checked' if chosen == s.availability_id and not disabled }} required>
+        <span>{{ s.start_time|time }}</span>
+      </label>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty"><div class="ic">{{ icon('calendar', 24) }}</div><h3>No time slots on this day</h3><p>Please choose another date.</p></div>
+{% endfor %}
+<div class="legend mt-4">
+  <span><i style="background:#fff;border:1.5px solid var(--border-strong)"></i>Available</span>
+  <span><i style="background:var(--primary)"></i>Selected</span>
+  <span><i style="background:var(--surface-2);border:1.5px dashed var(--border)"></i>Booked / unavailable</span>
+</div>
+{%- endmacro %}
+
+{% macro request_badge(status) -%}
+{% if status == 'Approved' %}<span class="badge badge-success">Approved</span>
+{% elif status == 'Rejected' %}<span class="badge badge-danger">Rejected</span>
+{% else %}<span class="badge badge-warning">Pending</span>{% endif %}
+{%- endmacro %}

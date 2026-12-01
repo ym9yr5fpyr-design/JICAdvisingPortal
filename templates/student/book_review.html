@@ -1,0 +1,45 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import stepper %}
+{% block title %}Review Booking{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('student.dashboard') }}">Dashboard</a><span class="sep">/</span><a href="{{ url_for('student.book_topic', reason=reason, notes=notes, mode=mode) }}">Book appointment</a><span class="sep">/</span><span>Review</span></div>{% endblock %}
+{% block page_title %}Book Appointment{% endblock %}
+{% block content %}
+{{ stepper([('Topic', reason), ('Date & time', slot.date|date('short') ~ ', ' ~ slot.start_time|time), ('Review', 'Confirm your booking')], 3) }}
+
+<form method="post" action="{{ url_for('student.book_submit') }}" class="grid grid-main">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="reason" value="{{ reason }}">
+  <input type="hidden" name="notes" value="{{ notes }}">
+  <input type="hidden" name="mode" value="{{ mode }}">
+  <input type="hidden" name="slot" value="{{ slot.availability_id }}">
+  <div class="card">
+    <div class="card-head"><div><h3>{{ icon('clipboard', 20) }} Review your appointment</h3><p class="small muted mt-1">Please check the details below before confirming.</p></div></div>
+    <div class="card-body">
+      <dl class="summary" style="margin:0">
+        <div class="summary-row"><dt>{{ icon('target', 16) }} Topic</dt><dd>{{ reason }}</dd><a class="edit" href="{{ url_for('student.book_topic', reason=reason, notes=notes, mode=mode) }}">Change</a></div>
+        <div class="summary-row"><dt>{{ icon('calendar', 16) }} Date</dt><dd>{{ slot.date|date }}</dd><a class="edit" href="{{ url_for('student.book_slot', reason=reason, notes=notes, mode=mode, date=slot.date, slot=slot.availability_id) }}">Change</a></div>
+        <div class="summary-row"><dt>{{ icon('clock', 16) }} Time</dt><dd>{{ slot.start_time|time }} – {{ slot.end_time|time }} <span class="muted" style="font-weight:400">(30 min)</span></dd><a class="edit" href="{{ url_for('student.book_slot', reason=reason, notes=notes, mode=mode, date=slot.date, slot=slot.availability_id) }}">Change</a></div>
+        <div class="summary-row"><dt>{{ icon('user', 16) }} Advisor</dt><dd>Ms. {{ advisor.first_name }} {{ advisor.last_name }}</dd><span></span></div>
+        <div class="summary-row"><dt>{{ icon('pin', 16) }} Location</dt><dd>{{ advisor.office if mode == 'In person' else 'Microsoft Teams (link sent by email)' }}</dd><a class="edit" href="{{ url_for('student.book_topic', reason=reason, notes=notes, mode=mode) }}">Change</a></div>
+        <div class="summary-row"><dt>{{ icon('chat', 16) }} Notes</dt><dd style="font-weight:500">{{ notes or '—' }}</dd><a class="edit" href="{{ url_for('student.book_topic', reason=reason, notes=notes, mode=mode) }}">Edit</a></div>
+      </dl>
+      <div class="alert alert-info mt-4">{{ icon('bell', 20) }}<div class="small">You and your advisor will receive a confirmation notification. You can reschedule or cancel later from <strong>My Appointments</strong>.</div></div>
+    </div>
+    <div class="card-foot">
+      <a href="{{ url_for('student.book_slot', reason=reason, notes=notes, mode=mode, date=slot.date, slot=slot.availability_id) }}" class="btn btn-ghost">{{ icon('arrow-left', 16) }} Back</a>
+      <button type="submit" class="btn btn-primary btn-lg" data-loading="Confirming…">{{ icon('check', 18) }} Confirm booking</button>
+    </div>
+  </div>
+
+  <aside class="stack sticky" style="gap:16px;align-self:start">
+    <div class="ticket card">
+      <div class="ticket-top"><div><div class="lbl">Your slot</div><div class="big">{{ slot.start_time|time }}</div><div class="small" style="color:#DCE7F9">{{ slot.date|date }}</div></div><span style="opacity:.9">{{ icon('calendar-check', 34, 1.6) }}</span></div>
+      <div class="ticket-body small stack-sm">
+        <div class="row-between"><span class="muted">With</span><strong>Ms. {{ advisor.last_name }}</strong></div>
+        <div class="row-between"><span class="muted">Type</span><strong>{{ mode }}</strong></div>
+      </div>
+    </div>
+  </aside>
+</form>
+{% endblock %}

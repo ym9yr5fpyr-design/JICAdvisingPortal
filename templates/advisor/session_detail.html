@@ -1,0 +1,52 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import stepper, issue_badge, stars %}
+{% block title %}Session Report{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('advisor.profile', sid=d.student_id) }}">{{ d.first_name }} {{ d.last_name }}</a><span class="sep">/</span><a href="{{ url_for('advisor.history', sid=d.student_id) }}">Session history</a><span class="sep">/</span><span>Report #{{ d.detail_id }}</span></div>{% endblock %}
+{% block page_title %}{{ 'Visit Report' if saved else 'Session Report' }}{% endblock %}
+{% block content %}
+{% if saved %}
+{{ stepper([('Document session', d.category), ('Review', 'Checked'), ('Saved', 'Added to history')], 4) }}
+<div class="card mb-6">
+  <div class="success-hero" style="padding:30px 24px 24px">
+    <div class="success-icon">{{ icon('check', 38, 2.5) }}</div>
+    <h1>Visit report saved</h1>
+    <p class="muted mt-2">The session was added to {{ d.first_name }}'s history and the appointment is marked as attended. {{ d.first_name }} has been asked to rate the session.</p>
+    <div class="row mt-6" style="justify-content:center;flex-wrap:wrap">
+      <a href="{{ url_for('advisor.history', sid=d.student_id, highlight=d.detail_id) }}" class="btn btn-primary">{{ icon('history', 16) }} View session history</a>
+      <a href="{{ url_for('advisor.dashboard') }}" class="btn btn-secondary">{{ icon('home', 16) }} Back to dashboard</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head">
+      <div><h3>{{ icon('clipboard', 20) }} {{ 'Absent follow-up' if d.kind == 'follow_up' else 'Advising session' }} · {{ d.category }}</h3><p class="small muted mt-1">{{ d.date|date }}{% if d.time %} · {{ d.time|time }}{% endif %}{% if d.reason %} · {{ d.reason }}{% endif %}</p></div>
+      {{ issue_badge(d.issue_status) }}
+    </div>
+    <div class="card-body">
+      <dl class="summary" style="margin:0">
+        <div class="summary-row"><dt>Issue</dt><dd style="font-weight:500">{{ d.issue }}</dd><span></span></div>
+        <div class="summary-row"><dt>Actions taken</dt><dd style="font-weight:500">{{ d.actions_taken }}</dd><span></span></div>
+        <div class="summary-row"><dt>Solution</dt><dd style="font-weight:500">{{ d.solution or '—' }}</dd><span></span></div>
+        <div class="summary-row"><dt>Notes</dt><dd style="font-weight:500">{{ d.notes or '—' }}</dd><span></span></div>
+        {% if d.follow_up_date %}<div class="summary-row"><dt>Follow-up</dt><dd>{{ d.follow_up_date|date }}</dd><span></span></div>{% endif %}
+      </dl>
+    </div>
+  </div>
+  <aside class="stack" style="gap:16px">
+    <div class="card card-pad">
+      <div class="mini-profile"><span class="avatar avatar-lg">{{ initials(d.first_name, d.last_name) }}</span>
+        <div><div class="strong">{{ d.first_name }} {{ d.last_name }}</div><div class="small muted"><span class="mono">{{ d.student_id }}</span> · {{ d.major }}</div></div></div>
+      <a href="{{ url_for('advisor.profile', sid=d.student_id) }}" class="btn btn-secondary btn-sm w-full mt-4">{{ icon('user', 15) }} Open profile</a>
+    </div>
+    <div class="card card-pad">
+      <div class="label">Student feedback</div>
+      {% if d.rating %}{{ stars(d.rating, 20) }}<p class="small mt-2">“{{ d.fb_comments }}”</p>
+      {% else %}<p class="small muted">Not rated yet.</p>{% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

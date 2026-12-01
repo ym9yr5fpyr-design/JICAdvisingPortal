@@ -1,0 +1,48 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Degree Plan · {{ s.first_name }} {{ s.last_name }}{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ url_for('advisor.search') }}">Search student</a><span class="sep">/</span><a href="{{ url_for('advisor.profile', sid=s.student_id) }}">{{ s.first_name }} {{ s.last_name }}</a><span class="sep">/</span><span>Degree plan</span></div>{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block content %}
+{% include "advisor/_profile_header.html" %}
+
+<div class="grid grid-4 mb-6">
+  <div class="card stat"><div class="stat-icon teal">{{ icon('check-circle', 22) }}</div><div><div class="stat-value">{{ progress.done }}</div><div class="stat-label">Credits completed ({{ progress.count_done }} courses)</div></div></div>
+  <div class="card stat"><div class="stat-icon amber">{{ icon('clock', 22) }}</div><div><div class="stat-value">{{ progress.in_progress }}</div><div class="stat-label">In progress ({{ progress.count_inprog }} courses)</div></div></div>
+  <div class="card stat"><div class="stat-icon blue">{{ icon('layers', 22) }}</div><div><div class="stat-value">{{ progress.remaining }}</div><div class="stat-label">Remaining ({{ progress.count_rem }} courses)</div></div></div>
+  <div class="card stat"><div class="stat-icon violet">{{ icon('target', 22) }}</div><div><div class="stat-value">{{ progress.pct }}%</div><div class="stat-label">of {{ progress.total }} credits</div></div></div>
+</div>
+
+<div class="card mb-6 card-pad">
+  <div class="row-between small mb-2"><span class="strong">Overall progress — Bachelor of {{ s.major }}</span><span class="muted">{{ progress.done }}/{{ progress.total }} credits</span></div>
+  <div class="progress progress-lg"><span class="teal" style="width:{{ progress.pct }}%"></span><span class="amber" style="width:{{ (progress.in_progress * 100 / progress.total)|round|int }}%"></span></div>
+  <div class="legend mt-3"><span><i style="background:var(--teal)"></i>Completed</span><span><i style="background:#F2B451"></i>In progress</span><span><i style="background:var(--border)"></i>Remaining</span></div>
+</div>
+
+<div class="grid grid-2">
+  {% for sem, courses in semesters.items() %}
+  {% set sem_done = courses|selectattr('completion_status', 'equalto', 'Completed')|list|length %}
+  <div class="card">
+    <div class="card-head">
+      <h3>Level {{ sem }}</h3>
+      {% if sem_done == courses|length %}<span class="badge badge-success">Completed</span>
+      {% elif courses|selectattr('completion_status', 'equalto', 'In Progress')|list %}<span class="badge badge-warning">Current level</span>
+      {% else %}<span class="badge">{{ sem_done }}/{{ courses|length }} done</span>{% endif %}
+    </div>
+    <table class="table">
+      <thead><tr><th>Course</th><th>Credits</th><th>Status</th><th>Grade</th></tr></thead>
+      <tbody>
+      {% for c in courses %}
+        <tr>
+          <td><div class="strong small">{{ c.course }}</div><div class="xs muted mono">{{ c.course_code }}</div></td>
+          <td>{{ c.credits }}</td>
+          <td>{% if c.completion_status == 'Completed' %}<span class="badge badge-success">Completed</span>{% elif c.completion_status == 'In Progress' %}<span class="badge badge-warning">In progress</span>{% elif c.grade == 'F' %}<span class="badge badge-danger">Repeat</span>{% else %}<span class="badge">Remaining</span>{% endif %}</td>
+          <td class="strong">{{ c.grade or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

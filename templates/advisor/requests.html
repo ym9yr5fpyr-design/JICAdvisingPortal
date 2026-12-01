@@ -1,0 +1,36 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import request_badge %}
+{% block title %}Special Case Requests{% endblock %}
+{% block page_title %}Special Case Requests{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Special case requests</h1><p>Requests submitted by your advisees after booking an appointment. Approve or reject each one.</p></div>
+</div>
+{% if not prototype %}<div class="tabs">
+  {% for st, ic in [('Pending','clock'),('Approved','check-circle'),('Rejected','x-circle')] %}
+  <a href="{{ url_for('advisor.requests', status=st) }}" class="{{ 'active' if status == st }}">{{ icon(ic, 16) }} {{ st }} <span class="count">{{ counts[st] }}</span></a>
+  {% endfor %}
+</div>{% endif %}
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Student</th><th>Request type</th><th>Details</th><th>Submitted</th><th>Status</th><th style="text-align:right">Action</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr class="{{ 'highlight' if highlight == r.request_id }}">
+        <td><div class="row"><span class="avatar avatar-sm">{{ initials(r.first_name, r.last_name) }}</span><div><div class="strong small">{{ r.first_name }} {{ r.last_name }}</div><div class="xs muted mono">{{ r.student_id }}</div></div></div></td>
+        <td class="small strong">{{ r.request_type }}{% if r.course %}<div class="xs muted" style="font-weight:400">{{ r.course }}</div>{% endif %}</td>
+        <td class="small" style="max-width:320px"><div class="truncate">{{ r.details }}</div></td>
+        <td class="small muted nowrap">{{ r.created_at|date('short') }}</td>
+        <td>{{ request_badge(r.status) }}</td>
+        <td style="text-align:right"><a href="{{ url_for('advisor.request_detail', rid=r.request_id) }}" class="btn btn-sm {{ 'btn-primary' if r.status == 'Pending' else 'btn-secondary' }}">{{ 'Review' if r.status == 'Pending' else 'View' }} {{ icon('chevron-right', 14) }}</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6"><div class="empty"><div class="ic">{{ icon('check-circle', 24) }}</div><h3>No {{ status|lower }} requests</h3><p>You're all caught up.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/macros.html" import slot_picker, date_block %}
+{%- macro day_link(iso) -%}{{ url_for(self_endpoint, ap_id=ap.appointment_id, date=iso) }}{%- endmacro -%}
+{% block title %}Reschedule Appointment{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{{ back }}">Appointments</a><span class="sep">/</span><span>Reschedule</span></div>{% endblock %}
+{% block page_title %}Reschedule Appointment{% endblock %}
+{% block content %}
+<form method="post" class="grid grid-main" data-validate-slot>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="card">
+    <div class="card-head"><div><h3>{{ icon('refresh', 20) }} Choose a new date and time</h3><p class="small muted mt-1">Your current slot will be released once you confirm.</p></div></div>
+    <div class="card-body">
+      <div class="alert alert-error mb-4 hidden" id="slotError" role="alert">{{ icon('alert', 20) }}<div>Please select a new time slot.</div></div>
+      {{ slot_picker(days, counts, selected, slots, day_link) }}
+    </div>
+    <div class="card-foot">
+      <a href="{{ back }}" class="btn btn-ghost">Keep current time</a>
+      <button type="submit" class="btn btn-primary">{{ icon('check', 16) }} Confirm new time</button>
+    </div>
+  </div>
+  <aside class="card sticky" style="align-self:start">
+    <div class="card-head"><h3>Current appointment</h3></div>
+    <div class="card-body">
+      <div class="row">{{ date_block(ap.date) }}<div><div class="strong">{{ ap.date|date }}</div><div class="small muted">{{ ap.time|time }} – {{ ap.end_time|time }}</div></div></div>
+      <div class="divider"></div>
+      <div class="stack-sm small">
+        <div class="row-between"><span class="muted">Student</span><strong>{{ ap.first_name }} {{ ap.last_name }}</strong></div>
+        <div class="row-between"><span class="muted">Advisor</span><strong>Ms. {{ ap.adv_first }} {{ ap.adv_last }}</strong></div>
+        <div class="row-between"><span class="muted">Topic</span><strong>{{ ap.reason }}</strong></div>
+      </div>
+    </div>
+  </aside>
+</form>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "layout_app.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Chatbot Assistance{% endblock %}
+{% block page_title %}Chatbot Assistance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Chatbot Assistance</h1><p>Choose a question and the assistant will answer it instantly.</p></div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="chat-head">
+      <span class="bot-avatar">{{ icon('bot', 22) }}</span>
+      <div><div class="strong">JIC Advising Assistant</div><div class="online">Available 24/7</div></div>
+      <span class="badge badge-violet no-dot ml-auto">{{ icon('sparkles', 13) }} AI</span>
+    </div>
+    <div class="card-body">
+      {% for cat, items in groups.items() %}
+      <div class="q-group">{{ cat }}</div>
+      <div class="q-grid">
+        {% for qid, question in items %}
+        <button type="button" class="q-btn" data-question="{{ qid }}">{{ icon('message', 16) }}<span>{{ question }}</span>{{ icon('chevron-right', 16) }}</button>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <aside class="stack sticky" style="gap:16px;align-self:start">
+    <div class="card answer-card" id="answerCard">
+      <div class="card-head"><h3>{{ icon('bot', 20) }} Answer</h3></div>
+      <div class="card-body" id="answerBody">
+        <div class="empty" style="padding:28px 10px">
+          <div class="ic">{{ icon('message', 24) }}</div>
+          <h3>Pick a question</h3>
+          <p>The answer will appear here.</p>
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-info">{{ icon('info', 20) }}<div class="small">The assistant gives general guidance. For personal decisions, <a href="{{ url_for('student.book_topic') }}">book your advisor</a>.</div></div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.CHAT = { url: "{{ url_for('student.chat_api') }}" };</script>
+{% endblock %}
